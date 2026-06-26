@@ -1,0 +1,37 @@
+# 依存関係とビルド出力
+node_modules/
+dist/
+build/
+out/
+*.egg-info/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# 環境変数とシークレット
+.env
+.env.*
+!.env.example
+
+# ログと一時ファイル
+*.log
+*.tmp
+*.swp
+Thumbs.db
+.DS_Store
+
+# IDE（.cursor/skills と rules は追跡、ローカル状態は除外）
+.idea/
+.vscode/
+*.suo
+*.user
+
+# Cursor ローカル状態（.cursor/ 配下の skills と rules は追跡対象）
+.cursor/projects/
+.cursor/plans/
+
+# OS / ツール
+.terraform/
+*.exe
+*.dll

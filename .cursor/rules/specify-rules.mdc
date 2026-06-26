@@ -1,0 +1,15 @@
+---
+alwaysApply: true
+---
+
+<!-- SPECKIT START -->
+使用技術、プロジェクト構成、シェルコマンド、その他の重要な情報については、[plan.md](specs/001-sales-meeting-ai/plan.md) を参照してください。
+
+**技術スタック（概要）**:
+- フロント: Vanilla HTML/CSS/JS、Web Speech API（`ja-JP`）
+- バックエンド: Python 3.12 + FastAPI + Ollama API（ローカル既定）/ OpenAI API（デモ時）
+- RAG: `src/backend/knowledge/` の静的 Markdown + キーワード検索
+- ストレージ: なし（セッションはブラウザメモリのみ）
+
+**言語ルール**: このプロジェクトで生成する仕様書・計画書・タスク・チェックリスト・ユーザー向けメッセージは、すべて日本語で記述すること。技術識別子（コマンド名 `/speckit-*`、ファイルパス、プレースホルダー、コード識別子）のみ英語を維持する。
+<!-- SPECKIT END -->

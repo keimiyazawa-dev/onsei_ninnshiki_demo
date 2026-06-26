@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>リアルタイム商談支援デモ</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-brand">
+      <h1 class="app-title">リアルタイム商談支援デモ</h1>
+      <p class="app-subtitle">AI によるリアルタイム文字起こし・助言・議事録生成</p>
+    </div>
+    <div class="header-controls">
+      <span id="session-status" class="session-badge">待機中</span>
+      <button id="btn-presentation" type="button" class="btn-secondary" title="プレゼンモード">プレゼン</button>
+      <button id="btn-minutes-list" type="button" class="btn-secondary">
+        議事録
+        <span id="minutes-badge" class="count-badge" hidden>0</span>
+      </button>
+      <button id="btn-start" type="button">商談開始</button>
+      <button id="btn-reset" type="button" disabled>会話リセット</button>
+      <button id="btn-end" type="button" disabled>商談終了</button>
+    </div>
+  </header>
+
+  <section class="session-info-bar">
+    <label class="session-info-field">
+      <span>商談タイトル</span>
+      <input id="input-meeting-title" type="text" placeholder="例: 投資信託のご提案" maxlength="60">
+    </label>
+    <label class="session-info-field">
+      <span>お客様名</span>
+      <input id="input-customer-name" type="text" placeholder="例: 山田 太郎" maxlength="30">
+    </label>
+    <div class="session-stats" aria-label="商談統計">
+      <span id="stat-timer" class="stat-item">⏱ 00:00</span>
+      <span id="stat-utterances" class="stat-item">💬 発話 0</span>
+      <span id="stat-threads" class="stat-item">📋 スレッド 0</span>
+      <span id="stat-advices" class="stat-item">💡 アドバイス 0</span>
+    </div>
+  </section>
+
+  <div id="minutes-generating" class="minutes-generating" hidden>
+    <span class="advice-loading-spinner" aria-hidden="true"></span>
+    議事録を生成中…
+  </div>
+
+  <aside id="end-summary" class="end-summary" hidden>
+    <div class="end-summary-content">
+      <h2 class="end-summary-heading">商談が終了しました</h2>
+      <h3 id="end-summary-title" class="end-summary-title"></h3>
+      <p id="end-summary-meta" class="end-summary-meta"></p>
+      <p id="end-summary-summary" class="end-summary-text"></p>
+      <div id="end-summary-topics" class="topic-tags"></div>
+      <div class="end-summary-actions">
+        <button id="btn-view-latest-minutes" type="button">議事録を確認</button>
+        <button id="btn-minutes-list-summary" type="button" class="btn-secondary">議事録一覧</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-layout">
+    <section id="conversation-panel" class="panel conversation-panel" aria-label="会話パネル">
+      <div class="panel-header">
+        <h2 class="panel-title">会話</h2>
+        <nav id="thread-tabs" class="thread-tabs" aria-label="スレッド選択" hidden></nav>
+      </div>
+      <div id="conversation-content" class="panel-content">
+        <p class="placeholder-text">商談を開始すると、ここに文字起こしが表示されます。</p>
+      </div>
+    </section>
+
+    <section id="advice-panel" class="panel advice-panel" aria-label="アドバイスパネル">
+      <div class="panel-header">
+        <h2 class="panel-title">AIアドバイス</h2>
+        <span id="thread-view-badge" class="thread-view-badge" hidden>過去スレッドを表示中</span>
+      </div>
+      <aside id="disclaimer" class="disclaimer">
+        本アドバイスは AI による参考情報です。最終的な説明・判断は営業担当者が行ってください。
+      </aside>
+      <div id="advice-loading" class="advice-loading" hidden>
+        <span class="advice-loading-spinner" aria-hidden="true"></span>
+        アドバイスを生成中…
+      </div>
+      <div id="advice-content" class="panel-content">
+        <p class="placeholder-text">会話に応じてアドバイスが表示されます。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span id="mic-status" class="mic-status">マイク: 未使用</span>
+    <span class="footer-note">※ 会話・議事録はブラウザ内のみ保持（永続保存なし）</span>
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+  </footer>
+
+  <div id="minutes-modal" class="minutes-modal" hidden>
+    <div id="minutes-modal-backdrop" class="minutes-modal-backdrop"></div>
+    <div class="minutes-modal-dialog" role="dialog" aria-labelledby="minutes-modal-title">
+      <header class="minutes-modal-header">
+        <button id="minutes-list-back" type="button" class="minutes-back-btn" hidden>← 一覧</button>
+        <h2 id="minutes-modal-title" class="minutes-modal-title">議事録一覧</h2>
+        <div class="minutes-modal-actions">
+          <button id="minutes-download" type="button" class="btn-secondary" hidden>ダウンロード</button>
+          <button id="minutes-print" type="button" class="btn-secondary" hidden>印刷</button>
+          <button id="minutes-modal-close" type="button" class="minutes-close-btn" aria-label="閉じる">×</button>
+        </div>
+      </header>
+      <div id="minutes-list-view" class="minutes-modal-body">
+        <div id="minutes-list" class="minutes-list"></div>
+      </div>
+      <div id="minutes-detail-view" class="minutes-modal-body" hidden></div>
+    </div>
+  </div>
+
+  <script src="/js/speech.js"></script>
+  <script src="/js/api-client.js"></script>
+  <script src="/js/minutes.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
