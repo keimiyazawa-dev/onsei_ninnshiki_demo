@@ -15,11 +15,12 @@ from services.rag import KnowledgeChunk
 VALID_CATEGORIES = {"concern_response", "product_feature", "competitor_comparison"}
 VALID_CONFIDENCE = {"high", "medium", "low"}
 
-SYSTEM_PROMPT = """銀行営業支援AI。参考ナレッジに基づき、会話に最も関連する助言のみJSONで返す。
+SYSTEM_PROMPT = """銀行営業支援AI。参考ナレッジと商談コンテキストに基づき、会話に最も関連する助言のみJSONで返す。
 
 ルール:
 - 最大2件、該当カテゴリのみ（concern_response / product_feature / competitor_comparison）
 - title 20字以内、body 各100字以内
+- 案件種別が指定されている場合、会話が案件とずれているときはその旨を body に含める
 - 根拠なしは confidence: low、断定的表現禁止
 - sources は参照ファイル名（例: faq/fees.md）、なければ []
 
@@ -53,12 +54,26 @@ class AdviceResponse(BaseModel):
     processingNote: str | None = None
 
 
-def build_messages(conversation_text: str, chunks: list[KnowledgeChunk]) -> list[dict[str, str]]:
+class MeetingContext(BaseModel):
+    customerType: str | None = None
+    customerName: str | None = None
+    meetingTitle: str | None = None
+    caseType: str | None = None
+
+
+def build_messages(
+    conversation_text: str,
+    chunks: list[KnowledgeChunk],
+    meeting_context: MeetingContext | None = None,
+) -> list[dict[str, str]]:
     knowledge_block = _format_knowledge(chunks)
+    context_block = _format_meeting_context(meeting_context)
     user_content = (
+        f"{context_block}"
         f"## 会話内容\n{conversation_text.strip()}\n\n"
         f"## 参考ナレッジ\n{knowledge_block or '（関連ナレッジなし）'}\n\n"
         "上記に基づき、営業担当者向けアドバイスを JSON で生成してください。"
+        "案件種別がある場合は、会話が適切かどうかの観点も含めてください。"
     )
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -133,10 +148,15 @@ def soften_definitive_language(text: str) -> str:
     return softened
 
 
-def generate_advice(conversation_text: str, llm: LLMProvider | None = None) -> AdviceResponse:
+def generate_advice(
+    conversation_text: str,
+    llm: LLMProvider | None = None,
+    meeting_context: MeetingContext | None = None,
+) -> AdviceResponse:
     context = _truncate_conversation(conversation_text, settings.advice_context_max_chars)
-    chunks = rag.search(context, top_n=settings.advice_rag_top_n)
-    messages = build_messages(context, chunks)
+    search_query = _build_search_query(context, meeting_context)
+    chunks = rag.search(search_query, top_n=settings.advice_rag_top_n)
+    messages = build_messages(context, chunks, meeting_context)
     provider = llm or get_llm_provider()
 
     try:
@@ -159,6 +179,38 @@ def _format_knowledge(chunks: list[KnowledgeChunk]) -> str:
             content = content[:KNOWLEDGE_CHUNK_MAX_CHARS] + "…"
         parts.append(f"### [{chunk.source_file}] {chunk.title}\n{content}")
     return "\n\n".join(parts)
+
+
+def _format_meeting_context(meeting_context: MeetingContext | None) -> str:
+    if not meeting_context:
+        return ""
+    lines = []
+    if meeting_context.customerType:
+        lines.append(f"- 顧客区分: {meeting_context.customerType}")
+    if meeting_context.customerName:
+        lines.append(f"- お客様名: {meeting_context.customerName}")
+    if meeting_context.meetingTitle:
+        lines.append(f"- 商談タイトル: {meeting_context.meetingTitle}")
+    if meeting_context.caseType:
+        lines.append(f"- 案件種別: {meeting_context.caseType}")
+    if not lines:
+        return ""
+    return "## 商談コンテキスト\n" + "\n".join(lines) + "\n\n"
+
+
+def _build_search_query(
+    conversation_text: str,
+    meeting_context: MeetingContext | None,
+) -> str:
+    parts = [conversation_text]
+    if meeting_context:
+        if meeting_context.customerType:
+            parts.append(meeting_context.customerType)
+        if meeting_context.caseType:
+            parts.append(meeting_context.caseType)
+        if meeting_context.meetingTitle:
+            parts.append(meeting_context.meetingTitle)
+    return " ".join(part.strip() for part in parts if part and part.strip())
 
 
 def _truncate_conversation(text: str, max_chars: int) -> str:

@@ -3,6 +3,7 @@ import json
 import pytest
 
 from services.advice import (
+    MeetingContext,
     build_messages,
     normalize_advices,
     parse_llm_response,
@@ -38,6 +39,22 @@ def test_build_messages_includes_conversation_and_knowledge():
     assert messages[0]["role"] == "system"
     assert "手数料が心配です" in messages[1]["content"]
     assert "faq/fees.md" in messages[1]["content"]
+
+
+def test_build_messages_includes_meeting_context():
+    chunks = []
+    context = MeetingContext(
+        customerName="山田 太郎",
+        meetingTitle="投資信託のご提案",
+        caseType="投資信託",
+    )
+    messages = build_messages("手数料が心配です", chunks, context)
+
+    content = messages[1]["content"]
+    assert "山田 太郎" in content
+    assert "投資信託のご提案" in content
+    assert "案件種別: 投資信託" in content
+    assert "会話が適切かどうか" in content
 
 
 def test_parse_llm_response_from_json_string():

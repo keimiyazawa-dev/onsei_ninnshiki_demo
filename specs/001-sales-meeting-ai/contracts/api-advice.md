@@ -41,7 +41,12 @@
 ```json
 {
   "conversationText": "顧客: 手数料が心配です。営業: 当行の投資信託は…",
-  "sessionId": "550e8400-e29b-41d4-a716-446655440000"
+  "sessionId": "550e8400-e29b-41d4-a716-446655440000",
+  "meetingContext": {
+    "customerName": "山田 太郎",
+    "meetingTitle": "投資信託のご提案",
+    "caseType": "投資信託"
+  }
 }
 ```
 
@@ -49,6 +54,10 @@
 |-----------|-----|------|------|
 | conversationText | string | はい | 1〜4000 文字、空不可 |
 | sessionId | string | いいえ | UUID 形式推奨。サーバーでは永続化しない |
+| meetingContext | object | いいえ | 顧客・案件コンテキスト |
+| meetingContext.customerName | string | いいえ | 最大 30 文字 |
+| meetingContext.meetingTitle | string | いいえ | 最大 60 文字 |
+| meetingContext.caseType | string | いいえ | `投資信託` \| `定期預金` \| `住宅ローン` \| `その他` |
 
 ### レスポンス `200 OK`
 

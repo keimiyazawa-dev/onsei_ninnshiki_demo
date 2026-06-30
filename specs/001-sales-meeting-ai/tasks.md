@@ -154,6 +154,29 @@ description: "リアルタイム商談支援デモの実装タスクリスト"
 
 ---
 
+## Phase 8: ユーザーストーリー 5・6 - 文字起こし表示切替と顧客・案件コンテキスト (優先度: P1/P2)
+
+**目標**: アドバイスパネルを主画面とし、文字起こしは任意表示。顧客・案件情報を設定・表示し、アドバイスに反映する。
+
+**独立テスト**: 既定で会話パネル非表示、アドバイスが更新される。表示切替で会話パネルが現れる。案件種別設定がアドバイスパネルと API に反映される。
+
+### 実装（ユーザーストーリー 5・6）
+
+- [x] T047 [US5] `src/frontend/index.html` に文字起こし表示切替ボタン（`#btn-toggle-transcript`）を追加
+- [x] T048 [US5] `src/frontend/js/app.js` に表示切替ロジック・localStorage 永続化・既定非表示を実装
+- [x] T049 [US5] `src/frontend/css/styles.css` に非表示時のアドバイス全幅レイアウト（`body.transcript-hidden`）を実装
+- [x] T050 [US6] `src/frontend/index.html` に案件種別セレクト（`#select-case-type`）と案件情報カード（`#meeting-context-card`）を追加
+- [x] T051 [US6] `src/frontend/js/app.js` に案件情報カードの更新表示を実装
+- [x] T052 [US6] `src/backend/routes/advice.py` に `meetingContext` リクエストフィールドを追加
+- [x] T053 [US6] `src/backend/services/advice.py` に顧客・案件コンテキストをプロンプトへ組み込み・会話適切性の観点を追加
+- [x] T054 [US6] `src/frontend/js/api-client.js` に `meetingContext` の API 送信を実装
+- [x] T055 [P] [US6] `tests/backend/test_advice_service.py` にコンテキスト付きプロンプトのテストを追加
+- [x] T056 [P] `specs/001-sales-meeting-ai/contracts/api-advice.md` と `contracts/ui-layout.md` を更新
+
+**チェックポイント**: アドバイス中心の UI でデモ可能。文字起こしは必要時のみ表示。
+
+---
+
 ## 依存関係と実行順序
 
 ### フェーズ依存関係

@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from routes.advice import router as advice_router
+from routes.hearing import router as hearing_router
 from routes.minutes import router as minutes_router
 from services import rag
 
@@ -44,6 +45,7 @@ app.add_middleware(    CORSMiddleware,
 )
 
 app.include_router(advice_router, prefix="/api")
+app.include_router(hearing_router, prefix="/api")
 app.include_router(minutes_router, prefix="/api")
 
 _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"

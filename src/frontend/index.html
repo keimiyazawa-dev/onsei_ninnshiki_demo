@@ -6,11 +6,11 @@
   <title>リアルタイム商談支援デモ</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
+<body class="conversation-hidden">
   <header class="app-header">
     <div class="header-brand">
       <h1 class="app-title">リアルタイム商談支援デモ</h1>
-      <p class="app-subtitle">AI によるリアルタイム文字起こし・助言・議事録生成</p>
+      <p class="app-subtitle">AI によるリアルタイム助言・会話の適切性確認</p>
     </div>
     <div class="header-controls">
       <span id="session-status" class="session-badge">待機中</span>
@@ -34,6 +34,15 @@
       <span>お客様名</span>
       <input id="input-customer-name" type="text" placeholder="例: 山田 太郎" maxlength="30">
     </label>
+    <div class="session-info-field session-info-readonly">
+      <span>顧客区分</span>
+      <span id="display-customer-type" class="session-info-value">未設定</span>
+    </div>
+    <div class="session-info-field session-info-readonly">
+      <span>案件種別</span>
+      <span id="display-case-type" class="session-info-value">未設定</span>
+    </div>
+    <button id="btn-setup" type="button" class="btn-setup-link" title="商談設定を変更">設定変更</button>
     <div class="session-stats" aria-label="商談統計">
       <span id="stat-timer" class="stat-item">⏱ 00:00</span>
       <span id="stat-utterances" class="stat-item">💬 発話 0</span>
@@ -61,22 +70,87 @@
     </div>
   </aside>
 
-  <main class="main-layout">
-    <section id="conversation-panel" class="panel conversation-panel" aria-label="会話パネル">
-      <div class="panel-header">
-        <h2 class="panel-title">会話</h2>
-        <nav id="thread-tabs" class="thread-tabs" aria-label="スレッド選択" hidden></nav>
+  <main id="main-layout" class="main-layout">
+    <div id="conversation-drawer" class="conversation-drawer" aria-hidden="true">
+      <div class="conversation-drawer-content">
+        <section id="conversation-panel" class="panel conversation-panel" aria-label="会話パネル">
+          <div class="panel-header">
+            <h2 class="panel-title">会話</h2>
+            <nav id="thread-tabs" class="thread-tabs" aria-label="スレッド選択" hidden></nav>
+          </div>
+          <div id="conversation-content" class="panel-content">
+            <p class="placeholder-text">商談を開始すると、ここに文字起こしが表示されます。</p>
+          </div>
+        </section>
       </div>
-      <div id="conversation-content" class="panel-content">
-        <p class="placeholder-text">商談を開始すると、ここに文字起こしが表示されます。</p>
+    </div>
+
+    <div id="panel-boundary" class="panel-boundary">
+      <button
+        id="btn-toggle-conversation"
+        type="button"
+        class="panel-boundary-toggle"
+        aria-expanded="false"
+        aria-controls="conversation-panel"
+        aria-label="会話パネルを表示"
+        title="会話パネルを表示"
+      >
+        <span class="panel-boundary-arrow" aria-hidden="true"></span>
+      </button>
+      <div
+        id="panel-resizer"
+        class="panel-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="会話パネルとAIアドバイスの幅を調整"
+        tabindex="-1"
+        hidden
+      ></div>
+    </div>
+
+    <section id="hearing-panel" class="panel hearing-panel" aria-label="ヒアリング確認パネル">
+      <div class="panel-header">
+        <h2 class="panel-title">ヒアリング確認</h2>
+        <span id="hearing-progress" class="hearing-progress-badge">—</span>
+      </div>
+      <p class="hearing-panel-desc">顧客区分・案件種別に応じた確認事項です。会話からヒアリング済みと判断されると自動で色が変わり、内容が埋まります。</p>
+      <div id="hearing-loading" class="hearing-loading" hidden>
+        <span class="advice-loading-spinner" aria-hidden="true"></span>
+        確認中…
+      </div>
+      <div id="hearing-content" class="panel-content hearing-content">
+        <p class="placeholder-text">商談設定後に確認項目が表示されます。</p>
       </div>
     </section>
 
     <section id="advice-panel" class="panel advice-panel" aria-label="アドバイスパネル">
       <div class="panel-header">
         <h2 class="panel-title">AIアドバイス</h2>
-        <span id="thread-view-badge" class="thread-view-badge" hidden>過去スレッドを表示中</span>
+        <div class="panel-header-actions">
+          <span id="thread-view-badge" class="thread-view-badge" hidden>過去スレッドを表示中</span>
+        </div>
       </div>
+      <aside id="meeting-context-card" class="meeting-context-card" aria-label="案件情報">
+        <h3 class="meeting-context-heading">案件情報</h3>
+        <dl class="meeting-context-list">
+          <div class="meeting-context-item">
+            <dt>商談タイトル</dt>
+            <dd id="context-meeting-title">—</dd>
+          </div>
+          <div class="meeting-context-item">
+            <dt>顧客区分</dt>
+            <dd id="context-customer-type">—</dd>
+          </div>
+          <div class="meeting-context-item">
+            <dt>お客様名</dt>
+            <dd id="context-customer-name">—</dd>
+          </div>
+          <div class="meeting-context-item">
+            <dt>案件種別</dt>
+            <dd id="context-case-type">—</dd>
+          </div>
+        </dl>
+      </aside>
       <aside id="disclaimer" class="disclaimer">
         本アドバイスは AI による参考情報です。最終的な説明・判断は営業担当者が行ってください。
       </aside>
@@ -92,9 +166,54 @@
 
   <footer class="app-footer">
     <span id="mic-status" class="mic-status">マイク: 未使用</span>
+    <span id="transcript-status" class="transcript-status">文字起こし: 非表示（バックグラウンド動作）</span>
     <span class="footer-note">※ 会話・議事録はブラウザ内のみ保持（永続保存なし）</span>
     <div id="error-banner" class="error-banner" role="alert" hidden></div>
   </footer>
+
+  <div id="setup-wizard" class="setup-wizard" hidden>
+    <div class="setup-wizard-backdrop"></div>
+    <div class="setup-wizard-dialog" role="dialog" aria-labelledby="setup-wizard-title" aria-modal="true">
+      <header class="setup-wizard-header">
+        <h2 id="setup-wizard-title" class="setup-wizard-title">商談の設定</h2>
+        <div class="setup-wizard-steps" aria-label="設定ステップ">
+          <span id="setup-step-indicator-1" class="setup-step-indicator setup-step-active">1. 顧客区分</span>
+          <span class="setup-step-separator" aria-hidden="true">›</span>
+          <span id="setup-step-indicator-2" class="setup-step-indicator">2. 案件種別</span>
+        </div>
+      </header>
+      <div class="setup-wizard-body">
+        <section id="setup-step-customer" class="setup-step">
+          <p class="setup-step-lead">まず、お客様の区分を選択してください。</p>
+          <div class="setup-option-grid" role="radiogroup" aria-label="顧客区分">
+            <button type="button" class="setup-option-card" data-customer-type="新規顧客">
+              <span class="setup-option-icon" aria-hidden="true">🆕</span>
+              <span class="setup-option-label">新規顧客</span>
+              <span class="setup-option-desc">初めてのご来店・新規口座開設など</span>
+            </button>
+            <button type="button" class="setup-option-card" data-customer-type="既存顧客">
+              <span class="setup-option-icon" aria-hidden="true">🤝</span>
+              <span class="setup-option-label">既存顧客</span>
+              <span class="setup-option-desc">当行に口座・取引実績のあるお客様</span>
+            </button>
+          </div>
+        </section>
+        <section id="setup-step-case" class="setup-step" hidden>
+          <p class="setup-step-lead">
+            案件種別を選択してください。
+            <span id="setup-selected-customer" class="setup-selected-badge"></span>
+          </p>
+          <div id="setup-case-options" class="setup-case-grid" role="radiogroup" aria-label="案件種別"></div>
+        </section>
+      </div>
+      <footer class="setup-wizard-footer">
+        <button id="setup-btn-back" type="button" class="btn-secondary" hidden>戻る</button>
+        <div class="setup-wizard-footer-spacer"></div>
+        <button id="setup-btn-next" type="button" disabled>次へ</button>
+        <button id="setup-btn-start" type="button" hidden>商談を開始</button>
+      </footer>
+    </div>
+  </div>
 
   <div id="minutes-modal" class="minutes-modal" hidden>
     <div id="minutes-modal-backdrop" class="minutes-modal-backdrop"></div>
@@ -118,6 +237,8 @@
   <script src="/js/speech.js"></script>
   <script src="/js/api-client.js"></script>
   <script src="/js/minutes.js"></script>
+  <script src="/js/hearing-items.js"></script>
+  <script src="/js/hearing.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

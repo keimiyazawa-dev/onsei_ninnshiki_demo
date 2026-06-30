@@ -13,6 +13,7 @@ router = APIRouter()
 class AdviceRequest(BaseModel):
     conversationText: str = Field(..., min_length=1, max_length=4000)
     sessionId: str | None = None
+    meetingContext: advice_service.MeetingContext | None = None
 
 
 @router.get("/health")
@@ -29,7 +30,10 @@ def health():
 @router.post("/advice", response_model=advice_service.AdviceResponse)
 def create_advice(body: AdviceRequest):
     try:
-        return advice_service.generate_advice(body.conversationText)
+        return advice_service.generate_advice(
+            body.conversationText,
+            meeting_context=body.meetingContext,
+        )
     except LLMUnavailableError:
         raise HTTPException(
             status_code=502,
